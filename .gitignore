@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ml-env/
+*.egg-info/
+
+# Datasets and large checkpoints
+data/
+MNIST/
+FashionMNIST/
+results/*.pt
+
+# FPGA & Embedded build artifacts
+fpga_shrike/rtl/*.vvp
+fpga_shrike/rtl/*.vcd
+esp32_cal/build/
+*.bin
+*.uf2
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

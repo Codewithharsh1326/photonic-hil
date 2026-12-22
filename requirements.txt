@@ -1,0 +1,9 @@
+# Install PyTorch matching your CUDA toolkit separately if not already in ml-env:
+# pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
+
+numpy>=1.26.0
+scipy>=1.11.0
+matplotlib>=3.8.0
+pyserial>=3.5
+tqdm>=4.66.0
+mpremote>=1.22.0
