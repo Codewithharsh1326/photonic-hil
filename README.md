@@ -128,10 +128,11 @@ python3 pc_sim/hil_host.py --loopback --frames 100
 
 ### 5. Launch the Real-Time HIL Dashboard (`hil_gui/`)
 
-No extra `npm` packages are required:
+Extra `npm` packages are required:
 
 ```bash
 cd hil_gui
+npm install
 npm start
 ```
 
