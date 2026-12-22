@@ -1,0 +1,16 @@
+{
+  "name": "photonic-hil-gui",
+  "version": "2.0.0",
+  "description": "Real-time Darkroom Instrumentation HIL Dashboard for the 8x8 Clements MZI Hybrid Photonic Accelerator (RTX 5070 Ti + Shrike Lite SLG47910V + Arduino Nano ESP32-S3).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

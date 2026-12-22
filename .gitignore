@@ -7,6 +7,16 @@ venv/
 ml-env/
 *.egg-info/
 
+# Node.js / HIL GUI
+node_modules/
+hil_gui/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+.env
+.env.local
+
 # Datasets and large checkpoints
 data/
 MNIST/

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photonic HIL Benchtop | 8x8 Clements MZI Telemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Hardware Control Rack -->
+    <aside class="rack" aria-label="Hardware Control Rack">
+      <div class="rack-brand">
+        <div class="brand-row">
+          <span class="led" id="connLed" aria-hidden="true"></span>
+          <h1>PHOTONIC HIL</h1>
+          <span class="badge" id="modeBadge">SIMULATOR</span>
+        </div>
+        <p class="rack-sub">8x8 Clements MZI Electro-Optical Bench</p>
+      </div>
+
+      <!-- 3-Board Hardware Signal Chain -->
+      <section class="rack-section">
+        <h2 class="rack-label">Hardware Signal Chain</h2>
+        <ol class="pipeline">
+          <li class="pipe-node active" id="nodePc">
+            <span class="pipe-dot"></span>
+            <div>
+              <strong>RTX 5070 Ti (CUDA 13.2)</strong>
+              <span>28-MZI Plant + Thermal Drift</span>
+            </div>
+          </li>
+          <li class="pipe-node active" id="nodeFpga">
+            <span class="pipe-dot"></span>
+            <div>
+              <strong>Shrike Lite (SLG47910V)</strong>
+              <span id="fpgaStageSub">BRAM Inv-Cos LUT + INT8 ReLU</span>
+            </div>
+          </li>
+          <li class="pipe-node" id="nodeEsp">
+            <span class="pipe-dot"></span>
+            <div>
+              <strong>Arduino Nano ESP32-S3</strong>
+              <span id="espStageSub">INT8 Readout | SPSA Standby</span>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Primary Closed-Loop Control -->
+      <section class="rack-section">
+        <h2 class="rack-label">Closed-Loop Calibration</h2>
+        <button id="spsaBtn" class="primary-toggle" type="button" aria-pressed="false">
+          <span class="toggle-title">SPSA Calibration</span>
+          <span class="toggle-state" id="spsaStateText">OFF</span>
+        </button>
+
+        <div class="switch-row">
+          <label for="lutToggle">ForgeFPGA BRAM LUT</label>
+          <button id="lutToggle" class="mini-switch on" type="button" aria-pressed="true">ON</button>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-head">
+            <label for="lrSlider">SPSA Gain &eta;</label>
+            <output id="lrVal">0.14</output>
+          </div>
+          <input id="lrSlider" type="range" min="0.04" max="0.30" step="0.01" value="0.14" />
+        </div>
+      </section>
+
+      <!-- Thermal & Optical Perturbations -->
+      <section class="rack-section">
+        <h2 class="rack-label">Thermal &amp; Optical Perturbation</h2>
+        <div class="slider-block">
+          <div class="slider-head">
+            <label for="driftSlider">Phase Drift &sigma;</label>
+            <output id="driftVal">0.25 rad</output>
+          </div>
+          <input id="driftSlider" type="range" min="0" max="0.50" step="0.01" value="0.25" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-head">
+            <label for="xtalkSlider">Crosstalk &alpha;</label>
+            <output id="xtalkVal">0.020</output>
+          </div>
+          <input id="xtalkSlider" type="range" min="0" max="0.05" step="0.005" value="0.02" />
+        </div>
+
+        <div class="action-pair">
+          <button id="shockBtn" class="ghost-btn warn" type="button">Thermal Shock</button>
+          <button id="resetBtn" class="ghost-btn" type="button">Reset Mesh</button>
+        </div>
+      </section>
+
+      <!-- One-Click Demo Presets -->
+      <section class="rack-section">
+        <h2 class="rack-label">Benchmark Presets</h2>
+        <div class="preset-grid">
+          <button class="preset-btn" data-preset="clean" type="button">Clean 96.7%</button>
+          <button class="preset-btn" data-preset="failure" type="button">0.5 rad Crash</button>
+          <button class="preset-btn" data-preset="spsa_lock" type="button">SPSA Lock-In</button>
+          <button class="preset-btn" data-preset="lut_bypass" type="button">LUT Bypass</button>
+        </div>
+      </section>
+
+      <!-- Session Recording & Export -->
+      <section class="rack-section">
+        <h2 class="rack-label">Session Capture</h2>
+        <div class="action-pair">
+          <button id="recordBtn" class="ghost-btn" type="button">Rec CSV</button>
+          <button id="pauseBtn" class="ghost-btn" type="button">Pause</button>
+        </div>
+        <div class="action-pair" style="margin-top: 6px;">
+          <button id="exportCsvBtn" class="ghost-btn" type="button" disabled>Download CSV (0)</button>
+          <button id="snapBtn" class="ghost-btn" type="button">Save PNG</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Instrumentation Workspace -->
+    <main class="workspace">
+      <!-- Top KPI Strip -->
+      <section class="kpi-strip" aria-label="Live Metrics">
+        <div class="kpi-card">
+          <span class="kpi-title">Classification Accuracy</span>
+          <div class="kpi-value-row">
+            <strong id="kpiAcc">96.75%</strong>
+            <span class="kpi-delta" id="kpiAccDelta">0.00 pp</span>
+          </div>
+          <span class="kpi-foot">Baseline: 96.75% (MNIST 4-class QAT)</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-title">RMS Phase Residual</span>
+          <div class="kpi-value-row">
+            <strong id="kpiRms">0.000 rad</strong>
+            <span class="lock-pill" id="lockPill">LOCKED</span>
+          </div>
+          <span class="kpi-foot" id="kpiSpsaSteps">SPSA Iterations: 0 (2 evals/step)</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-title">USB-CDC / SPI Link</span>
+          <div class="kpi-value-row">
+            <strong id="kpiRtt">2.15 ms</strong>
+            <span class="kpi-tag" id="kpiCrc">CRC OK</span>
+          </div>
+          <span class="kpi-foot" id="kpiSeq">Frame #000 | 64B | 20.0 Hz</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-title">BPW34 Optical Receiver</span>
+          <div class="kpi-value-row">
+            <strong id="kpiAdc">2.150 V</strong>
+            <span class="kpi-tag" id="kpiCounts">2668 / 4095</span>
+          </div>
+          <div class="power-bar" aria-hidden="true"><div class="power-fill" id="powerFill"></div></div>
+        </div>
+      </section>
+
+      <!-- Row 1: Primary Accuracy Trace + ESP32-S3 Live INT8 Readout -->
+      <section class="row-hero">
+        <article class="instrument-panel">
+          <header class="panel-header">
+            <div>
+              <h2>Live Accuracy &amp; Closed-Loop SPSA Recovery</h2>
+              <p>Real-time inference trace vs. Week 1 clean baseline (96.75%) and 0.50 rad failure floor (42.93%)</p>
+            </div>
+            <div class="legend-inline">
+              <span><i class="swatch cyan"></i>Accuracy (%)</span>
+              <span><i class="swatch amber"></i>Phase Residual (scaled)</span>
+            </div>
+          </header>
+          <div class="canvas-wrap tall">
+            <canvas id="accCanvas"></canvas>
+          </div>
+        </article>
+
+        <article class="instrument-panel readout-panel">
+          <header class="panel-header">
+            <div>
+              <h2>ESP32-S3 INT8 Readout</h2>
+              <p>Live 4-class softmax logits</p>
+            </div>
+            <span class="pred-badge" id="predBadge">PRED: 0</span>
+          </header>
+          <div class="class-bars" id="classBars">
+            <div class="cbar-row"><span>Digit 0</span><div class="cbar-track"><div class="cbar-fill" id="cb0"></div></div><em id="cv0">92%</em></div>
+            <div class="cbar-row"><span>Digit 1</span><div class="cbar-track"><div class="cbar-fill" id="cb1"></div></div><em id="cv1">3%</em></div>
+            <div class="cbar-row"><span>Digit 2</span><div class="cbar-track"><div class="cbar-fill" id="cb2"></div></div><em id="cv2">3%</em></div>
+            <div class="cbar-row"><span>Digit 3</span><div class="cbar-track"><div class="cbar-fill" id="cb3"></div></div><em id="cv3">2%</em></div>
+          </div>
+          <div class="event-box">
+            <div class="event-title">Instrument Log</div>
+            <ul id="eventLog" class="event-log"></ul>
+          </div>
+        </article>
+      </section>
+
+      <!-- Row 2: Interactive 8x8 Clements Waveguide Mesh + MZI Inspector -->
+      <section class="row-full">
+        <article class="instrument-panel">
+          <header class="panel-header">
+            <div>
+              <h2>8x8 Clements MZI Waveguide Schematic (28 MZIs &middot; 8 Alternating Layers)</h2>
+              <p>Click any MZI block to inspect phase registers or inject a single-heater thermal fault</p>
+            </div>
+            <div class="segmented" role="tablist" aria-label="MZI Mesh View Mode">
+              <button class="seg-btn active" data-view="net" type="button">Net Error</button>
+              <button class="seg-btn" data-view="drift" type="button">Thermal Drift</button>
+              <button class="seg-btn" data-view="bias" type="button">SPSA Bias</button>
+            </div>
+          </header>
+          <div class="mesh-layout">
+            <div class="canvas-wrap mesh-wrap">
+              <canvas id="mziCanvas"></canvas>
+            </div>
+            <aside class="mzi-inspector" id="mziInspector">
+              <div class="insp-head">
+                <strong id="inspTitle">MZI M0</strong>
+                <span id="inspLayer">Layer L0 &middot; Ports (W0, W1)</span>
+              </div>
+              <dl class="insp-grid">
+                <div><dt>Nominal &theta;</dt><dd id="inspTheta">0.000 rad</dd></div>
+                <div><dt>Nominal &phi;</dt><dd id="inspPhi">0.000 rad</dd></div>
+                <div><dt>6-Bit Code</dt><dd id="inspQ6">0 / 63</dd></div>
+                <div><dt>Injected Drift</dt><dd id="inspDrift">+0.000 rad</dd></div>
+                <div><dt>SPSA Bias</dt><dd id="inspBias">+0.000 rad</dd></div>
+                <div><dt>Net Error</dt><dd id="inspNet">+0.000 rad</dd></div>
+              </dl>
+              <button id="faultMziBtn" class="ghost-btn warn full" type="button">Toggle Heater Fault (+0.55 rad)</button>
+            </aside>
+          </div>
+        </article>
+      </section>
+
+      <!-- Row 3: ForgeFPGA LUT + Optical Link Scope + 64-Byte Packet Inspector -->
+      <section class="row-bottom">
+        <article class="instrument-panel">
+          <header class="panel-header">
+            <div>
+              <h2>ForgeFPGA BRAM Inv-Cos LUT</h2>
+              <p>6-bit drive linearization (SLG47910V 32 kb BRAM)</p>
+            </div>
+            <span class="mono-pill" id="lutCursorMeta">IN: 32 &rarr; LUT: 0x80</span>
+          </header>
+          <div class="canvas-wrap">
+            <canvas id="lutCanvas"></canvas>
+          </div>
+        </article>
+
+        <article class="instrument-panel">
+          <header class="panel-header">
+            <div>
+              <h2>KY-008 &rarr; BPW34 Optical Scope</h2>
+              <p>ESP32-S3 12-bit ADC (3.3 V clamp limit)</p>
+            </div>
+            <span class="mono-pill" id="scopeStats">Vpp: 0.08 V</span>
+          </header>
+          <div class="canvas-wrap">
+            <canvas id="adcCanvas"></canvas>
+          </div>
+        </article>
+
+        <article class="instrument-panel packet-panel">
+          <header class="panel-header">
+            <div>
+              <h2>64-Byte HIL Wire Frame</h2>
+              <p>Live `protocol.py` CRC-16/CCITT dump</p>
+            </div>
+            <span class="mono-pill" id="pktMeta">SYNC AA 55</span>
+          </header>
+          <div class="hex-legend">
+            <span class="hx-sync">SYNC</span>
+            <span class="hx-hdr">TYPE/SEQ</span>
+            <span class="hx-th">&theta;[0..27]</span>
+            <span class="hx-ph">&phi;[0..27]</span>
+            <span class="hx-crc">FLAGS/CRC16</span>
+          </div>
+          <div class="hex-grid" id="hexGrid" aria-label="64-byte binary packet hex view"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
