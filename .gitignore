@@ -1,36 +1,21 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
 .venv/
 venv/
 ml-env/
-*.egg-info/
 
-# Node.js / HIL GUI
-node_modules/
+# Node.js
 hil_gui/node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.npm/
-.env
-.env.local
 
-# Datasets and large checkpoints
-data/
-MNIST/
-FashionMNIST/
-results/*.pt
+# Datasets (auto-downloaded by pc_sim/train_qat.py)
+data/MNIST/
 
-# FPGA & Embedded build artifacts
-fpga_shrike/rtl/*.vvp
-fpga_shrike/rtl/*.vcd
-esp32_cal/build/
-*.bin
-*.uf2
+# RTL simulation artifacts
+*.vvp
+*.vcd
 
-# OS / IDE
+# OS / Editor
 .DS_Store
 .vscode/
-.idea/
+*.swp
